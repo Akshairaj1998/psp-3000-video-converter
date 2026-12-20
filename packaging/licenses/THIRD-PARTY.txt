@@ -1,0 +1,37 @@
+Pocket Video Converter 1.0.3: GPL-3.0-only
+
+Application source: Pocket-Video-Converter-Source.zip, included in the installer
+and available separately at no additional charge from the same download page.
+The archive includes application source, build scripts, and editable assets.
+
+Bundled components and corresponding upstream source releases:
+
+Python 3.15.2 (Python Software Foundation license)
+  Source: https://www.python.org/downloads/release/python-3152/
+PyQt6 6.12.1 (GPL v3)
+  Source distribution: https://pypi.org/project/PyQt6/6.12.1/#files
+Qt 6.12.1 (LGPL v3), dynamically linked via PyQt6-Qt6
+  Source archive: https://download.qt.io/official_releases/qt/6.12/6.12.1/single/
+  Component license information: https://doc.qt.io/qt-6/licenses-used-in-qt.html
+PyQt6-sip 13.13.2 (BSD-style license)
+  Source distribution: https://pypi.org/project/PyQt6-sip/13.13.2/#files
+PyInstaller 6.22.3 (GPL with its bootloader exception)
+  Source distribution: https://pypi.org/project/pyinstaller/6.22.3/#files
+  Build hooks: https://pypi.org/project/pyinstaller-hooks-contrib/2026.11/#files
+Inno Setup 7.1.1 (Inno Setup license)
+  Source: https://github.com/jrsoftware/issrc/tree/is-7_1_1
+
+The source archives are available via the listed version-specific upstream
+pages. The application uses unmodified upstream runtime packages. The
+installed Qt DLLs may be replaced by compatible modified versions.
+
+Optional separately obtained tools:
+  FFmpeg and FFprobe are downloaded by the application from FFmpeg-Builds,
+  or located on the user's PATH. They are not included in this installer.
+  The GPL build and its source/build information are available from:
+  https://github.com/BtbN/FFmpeg-Builds
+  https://ffmpeg.org/download.html
+  https://ffmpeg.org/legal.html
+
+All third-party components remain subject to their own licenses. Keep these
+notices and the app license with redistributed copies.

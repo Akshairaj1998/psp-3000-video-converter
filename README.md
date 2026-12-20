@@ -1,6 +1,8 @@
-# PSP 3000 Video Converter
+# Pocket Video Converter
 
-A dedicated desktop video conversion tool designed specifically for the **Sony PlayStation Portable (PSP-3000, PSP-2000, PSP-E1000)**. Converts any modern video file (MKV, MP4, AVI, MOV, WEBM, etc.) into 100% hardware-compatible MP4 files that play natively on PSP firmware without "Unsupported Data" errors.
+A desktop video conversion tool for the **PlayStation Portable (PSP)**. Converts common video formats, such as MKV, MP4, AVI, MOV and WEBM, to 480 × 272 MP4 profiles for PSP playback. The H.264 preset has been tested on a PSP-3000. Compatibility can vary with the source video and device.
+
+This is an independent, unofficial project. PSP and PlayStation are trademarks of Sony Interactive Entertainment. The project is offered free or for any voluntary contribution.
 
 ---
 
@@ -8,25 +10,25 @@ A dedicated desktop video conversion tool designed specifically for the **Sony P
 
 - **Hardware Compliant Output**:
   - **Video**: H.264 / AVC (Constrained Baseline Profile, Level 4.0 / 3.0, 480x272, 29.97 fps)
-  - **SAR / DAR Normalization**: Enforces square pixels (SAR 1:1) and aspect ratio preservation with letterboxing/pillarboxing so non-16:9 videos are never stretched.
+- **Screen-size scaling**: Fits video into a 480 × 272 frame with padding and square output pixels.
   - **Audio**: AAC-LC Stereo, 48,000 Hz, 160 kbps.
   - **Container**: MP4 (`major_brand: mp42`, `compatible_brands: mp42iso2avc1mp41`) with faststart (`moov` atom at front for instant Memory Stick playback).
   - **Clean Bitstream**: Strips source metadata and chapter tracks to prevent broken QuickTime track warnings.
-- **Built-in Portable FFmpeg Manager**: Automatically downloads and configures portable FFmpeg and FFprobe binaries if not present on your system.
-- **Automated PSP-3000 Compliance Validator**: Automatically runs `ffprobe` on completed files to verify all container, stream, bitrate, and codec parameters.
+- **Built-in Portable FFmpeg Manager**: Downloads FFmpeg and FFprobe directly from the independent FFmpeg-Builds project when you select Download FFmpeg, if the tools are missing.
+- **Timing and seeking compatibility**: Audio timestamp normalization and simplified MP4 timing improve playback on older hardware.
 - **Simple One-Click Workflow**: Drag-and-drop or browse for a video, click "Convert to PSP", and open the output folder.
 
 ---
 
 ## Installation & Running
 
-### Option 1: Run from Source
+### Install on Windows (x64)
 
-1. Clone this repository:
-   ```bash
-   git clone <repo-url>
-   cd "PSP video converter"
-   ```
+Open `Pocket-Video-Converter-Setup.exe` and click **Install**. Launch **Pocket Video Converter** from the Start menu. The installer includes the Python runtime and Qt. Select **Download FFmpeg** on first launch if needed (internet access required). To uninstall, select **Pocket Video Converter** in Windows **Settings → Apps → Installed apps**.
+
+### Run from source
+
+1. Extract `Pocket-Video-Converter-Source.zip` and open the extracted project folder.
 
 2. Install dependencies:
    ```bash
@@ -38,20 +40,13 @@ A dedicated desktop video conversion tool designed specifically for the **Sony P
    python main.py
    ```
 
-### Option 2: Build Standalone Executable (.exe)
+### Build the Windows installer
 
-Run the included build script:
-```bash
-build.bat
-```
-Or with PyInstaller:
-```bash
-python -m PyInstaller --onefile --windowed --name "PSP 3000 Video Converter" --add-data "ui;ui" --add-data "psp_validator.py;." main.py
-```
+Use a 64-bit Windows Python environment, install the pinned dependencies from `packaging\release-requirements.txt`, and install Inno Setup 6 or 7. FFmpeg and FFprobe are obtained separately by the user after installation.
 
-The resulting executable will be created in the `dist/` folder.
+Run `build.bat` from the project folder. Set `PYTHON` or `ISCC` to the full path of the Python interpreter or Inno Setup compiler if needed. Release `dist\Pocket-Video-Converter-Setup.exe` and `dist\Pocket-Video-Converter-Source.zip` together with the third-party source links in `packaging\licenses\THIRD-PARTY.txt`. Offer source access at no extra charge.
 
 ---
 
 ## License
-MIT
+The application is distributed under the GNU General Public License, version 3 (GPL-3.0-only). See [LICENSE](LICENSE). Third-party components retain their respective licenses, documented in [packaging/licenses/THIRD-PARTY.txt](packaging/licenses/THIRD-PARTY.txt).

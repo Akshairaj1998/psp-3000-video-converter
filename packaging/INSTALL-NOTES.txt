@@ -1,0 +1,13 @@
+Pocket Video Converter 1.0.3
+
+Pay what you want; all features are available at every contribution level.
+An unofficial, independent video converter for PSP (PlayStation Portable).
+
+First launch: if FFmpeg is missing, select Download FFmpeg to obtain it
+directly from the FFmpeg-Builds project. An internet connection is needed
+for this one-time download. A compatible FFmpeg installation on PATH can
+also be used.
+
+Source code is included in the installation's source folder. License
+notices and version-specific third-party source links are in the licenses
+folder (also accessible from the Start menu).

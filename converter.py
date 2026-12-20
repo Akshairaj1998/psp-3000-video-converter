@@ -47,11 +47,14 @@ PSP_H264_FLAGS = [
     "-refs", "1",                       # 1 reference frame
     "-coder", "0",                      # CAVLC
     "-c:a", "aac",
+    "-af", "aresample=async=1:first_pts=0",  # fill timestamp gaps and preserve source A/V alignment
     "-profile:a", "aac_low",            # AAC-LC
     "-b:a", "160k",                     # 160 kbps matching HandBrake
     "-ar", "48000",                     # 48 kHz
     "-ac", "2",                         # stereo
     "-brand", "mp42",                   # major_brand = mp42
+    "-movie_timescale", "1000",         # keep long movies within legacy 32-bit movie headers
+    "-use_editlist", "0",                # use a continuous MP4 timeline for PSP seeking
     "-movflags", "+faststart",          # moov atom at beginning of file
 ]
 
@@ -64,10 +67,13 @@ PSP_MPEG4_FLAGS = [
     "-vf", "scale=480:272:force_original_aspect_ratio=decrease,pad=480:272:(ow-iw)/2:(oh-ih)/2,setsar=1",
     "-r", "29.97",
     "-acodec", "aac",
+    "-af", "aresample=async=1:first_pts=0",
     "-profile:a", "aac_low",
     "-ab", "128k",
     "-ar", "48000",
     "-ac", "2",
+    "-movie_timescale", "1000",
+    "-use_editlist", "0",
     "-f", "psp",
 ]
 
@@ -80,22 +86,30 @@ CODEC_PRESETS = {
 PSP_FFMPEG_FLAGS = PSP_H264_FLAGS
 
 
+def _parse_timestamp(match: re.Match[str] | None) -> float | None:
+    if match is None:
+        return None
+    try:
+        hours = int(match.group(1))
+        minutes = int(match.group(2))
+        seconds = float(match.group(3))
+        total = hours * 3600 + minutes * 60 + seconds
+    except (ValueError, OverflowError):
+        return None
+    # Keep the timestamp representable by the Qt integer position signal.
+    if minutes >= 60 or not 0 <= seconds < 60 or not 0 <= total <= 2_147_483_647:
+        return None
+    return total
+
+
 def _parse_duration(line: str) -> float | None:
     """Extract total duration in seconds from FFmpeg's 'Duration:' line."""
-    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", line)
-    if m:
-        h, mn, s = int(m.group(1)), int(m.group(2)), float(m.group(3))
-        return h * 3600 + mn * 60 + s
-    return None
+    return _parse_timestamp(re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", line))
 
 
 def _parse_time(line: str) -> float | None:
     """Extract the current encode position in seconds from FFmpeg's progress output."""
-    m = re.search(r"time=(\d+):(\d+):(\d+\.\d+)", line)
-    if m:
-        h, mn, s = int(m.group(1)), int(m.group(2)), float(m.group(3))
-        return h * 3600 + mn * 60 + s
-    return None
+    return _parse_timestamp(re.search(r"time=(\d+):(\d+):(\d+\.\d+)", line))
 
 
 class ConverterThread(QThread):
@@ -105,12 +119,14 @@ class ConverterThread(QThread):
     Signals
     -------
     progress(int)        0 – 100 percent complete
+    position(int, int)   elapsed media time and total duration in seconds
     status(str)          human-readable status message
     finished(str)        path to the output file on success
     error(str)           error message on failure
     """
 
     progress = pyqtSignal(int)
+    position = pyqtSignal(int, int)
     status   = pyqtSignal(str)
     finished = pyqtSignal(str)
     error    = pyqtSignal(str)
@@ -129,8 +145,14 @@ class ConverterThread(QThread):
 
     def abort(self):
         self._aborted = True
-        if hasattr(self, "_proc") and self._proc.poll() is None:
-            self._proc.terminate()
+        proc = getattr(self, "_proc", None)
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+            except OSError:
+                # The process may have exited between poll() and terminate().
+                if proc.poll() is None:
+                    raise
 
     # ── QThread entry point ───────────────────────────────────────────────────
 
@@ -152,6 +174,10 @@ class ConverterThread(QThread):
                 creationflags=subprocess.CREATE_NO_WINDOW,  # hide console on Windows
             )
 
+            # Stop a process launched just after the user requested cancellation.
+            if self._aborted:
+                self.abort()
+
             total_duration: float | None = None
 
             for line in self._proc.stderr:
@@ -160,12 +186,17 @@ class ConverterThread(QThread):
 
                 # Grab total duration once
                 if total_duration is None:
-                    total_duration = _parse_duration(line)
+                    duration = _parse_duration(line)
+                    if duration is not None and duration > 0:
+                        total_duration = duration
+                        self.position.emit(0, int(total_duration))
 
                 # Update progress from encode position
                 current = _parse_time(line)
-                if current is not None and total_duration:
-                    pct = min(int(current / total_duration * 100), 99)
+                if current is not None and total_duration is not None:
+                    elapsed = min(current, total_duration)
+                    self.position.emit(int(elapsed), int(total_duration))
+                    pct = min(int(elapsed / total_duration * 100), 99)
                     self.progress.emit(pct)
                     self.status.emit(f"Converting… {pct}%")
 
@@ -186,6 +217,8 @@ class ConverterThread(QThread):
                 self.error.emit("Output file was not created. Conversion failed.")
                 return
 
+            if total_duration is not None:
+                self.position.emit(int(total_duration), int(total_duration))
             self.progress.emit(100)
             self.status.emit("Done!")
             self.finished.emit(self._output)
